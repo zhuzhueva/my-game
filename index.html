@@ -1,1 +1,542 @@
-1
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>小羊大王冒險記</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background-color: #e0f2fe; color: #334155;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100vh; overflow: hidden; touch-action: manipulation;
+    }
+    #game-container {
+      position: relative; width: 100%; max-width: 800px; aspect-ratio: 16 / 9;
+      box-shadow: 0 12px 35px rgba(56, 189, 248, 0.25); border: 4px solid #ffffff;
+      border-radius: 18px; overflow: hidden;
+      background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 55%, #fef9c3 100%);
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    #ui-layer {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; display: flex; flex-direction: column;
+      justify-content: space-between; padding: 18px 22px;
+    }
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .score-board {
+      display: flex; gap: 20px; font-size: 19px; font-weight: 800;
+      color: #0369a1; background: rgba(255, 255, 255, 0.78);
+      padding: 8px 18px; border-radius: 25px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+    }
+    #mute-btn {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.85);
+      border: 2px solid #bae6fd; border-radius: 50%;
+      width: 42px; height: 42px; font-size: 20px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+      transition: transform 0.1s;
+    }
+    #mute-btn:hover { transform: scale(1.08); background: #ffffff; }
+    #start-screen, #game-over-screen {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255, 255, 255, 0.68); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      pointer-events: auto; backdrop-filter: blur(6px);
+    }
+    h1 {
+      font-size: clamp(26px, 5vw, 42px); color: #f43f5e;
+      text-shadow: 2px 2px 0px #ffffff, 0 4px 12px rgba(244, 63, 94, 0.25);
+      margin-bottom: 10px;
+    }
+    p { font-size: clamp(15px, 2.5vw, 18px); color: #475569; font-weight: 600; margin-bottom: 24px; }
+    .btn {
+      padding: 12px 36px; font-size: 20px; font-weight: bold; color: #ffffff;
+      background: linear-gradient(135deg, #fb7185 0%, #f43f5e 100%);
+      border: 3px solid #ffffff; border-radius: 30px; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(244, 63, 94, 0.35); transition: transform 0.1s;
+    }
+    .btn:hover { transform: scale(1.05); }
+    .hidden { display: none !important; }
+    .hint { margin-top: 15px; font-size: 13px; color: #64748b; font-weight: 500; }
+  </style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas" width="800" height="450"></canvas>
+  
+  <div id="ui-layer">
+    <div class="top-bar">
+      <div class="score-board">
+        <div>分數: <span id="score">0</span></div>
+        <div>最高紀錄: <span id="high-score">0</span></div>
+      </div>
+      <button id="mute-btn" title="開關背景音樂">🔊</button>
+    </div>
+  </div>
+
+  <div id="start-screen">
+    <h1>小羊大王冒險記</h1>
+    <p>收集麵包與嘉年華！</p>
+    <button class="btn" id="start-btn">開始遊戲</button>
+    <div class="hint">電腦：空白鍵 / 點擊滑鼠 ｜ 手機：點擊螢幕（支援二段跳）</div>
+  </div>
+
+  <div id="game-over-screen" class="hidden">
+    <h1 style="color: #e11d48;">遊戲結束</h1>
+    <p>本次得分：<span id="final-score" style="color:#f43f5e; font-size: 24px; font-weight:800;">0</span></p>
+    <button class="btn" id="restart-btn">再玩一次</button>
+  </div>
+</div>
+
+<script>
+  // ====== 檔案與道具設定區（全部放在同一個資料夾） ======
+  const PLAYER_IMAGE_SRC = 'DL.yang.png';                          // 主角圖片
+  const CARNIVAL_IMAGE_SRC = 'Screenshot_20261203_005829_Google.png'; // 稀有大加分圖片
+  const BGM_SRC = 'bgm.mp3';                                       // 背景音樂
+  const ENEMY_ICON = '🌵';                                         // 障礙物
+  const BREAD_ICON = '🥖';                                         // 一般加分道具（+15）
+  // ====================================================
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const highScoreEl = document.getElementById('high-score');
+  const finalScoreEl = document.getElementById('final-score');
+  const startScreen = document.getElementById('start-screen');
+  const gameOverScreen = document.getElementById('game-over-screen');
+  const startBtn = document.getElementById('start-btn');
+  const restartBtn = document.getElementById('restart-btn');
+  const muteBtn = document.getElementById('mute-btn');
+
+  // 背景音樂設定
+  const bgm = new Audio(BGM_SRC);
+  bgm.loop = true;
+  bgm.volume = 0.55;
+  let isMuted = false;
+
+  muteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    isMuted = !isMuted;
+    bgm.muted = isMuted;
+    muteBtn.textContent = isMuted ? '🔇' : '🔊';
+  });
+
+  // 載入主角圖片
+  const playerImg = new Image();
+  let isImgLoaded = false;
+  playerImg.src = PLAYER_IMAGE_SRC;
+  playerImg.onload = () => {
+    isImgLoaded = true;
+    draw();
+  };
+
+  // 載入嘉年華圖片並自動去除純白背景（只從外圍邊緣去背，保留徽章內部的白字）
+  let processedCarnivalCanvas = null;
+  const rawCarnivalImg = new Image();
+  rawCarnivalImg.src = CARNIVAL_IMAGE_SRC;
+  rawCarnivalImg.onload = () => {
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = rawCarnivalImg.width;
+    tempCanvas.height = rawCarnivalImg.height;
+    const tCtx = tempCanvas.getContext('2d');
+    tCtx.drawImage(rawCarnivalImg, 0, 0);
+
+    try {
+      const w = tempCanvas.width;
+      const h = tempCanvas.height;
+      const imgData = tCtx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      const visited = new Uint8Array(w * h);
+      const stack = [0, w - 1, (h - 1) * w, h * w - 1]; // 從四個角落往內消除白底
+
+      while (stack.length > 0) {
+        const idx = stack.pop();
+        if (visited[idx]) continue;
+        visited[idx] = 1;
+        const p = idx * 4;
+        // 判斷是否為接近純白的背景色
+        if (data[p] > 235 && data[p + 1] > 235 && data[p + 2] > 235) {
+          data[p + 3] = 0; // 設為透明
+          const x = idx % w;
+          const y = Math.floor(idx / w);
+          if (x > 0) stack.push(idx - 1);
+          if (x < w - 1) stack.push(idx + 1);
+          if (y > 0) stack.push(idx - w);
+          if (y < h - 1) stack.push(idx + w);
+        }
+      }
+      tCtx.putImageData(imgData, 0, 0);
+      processedCarnivalCanvas = tempCanvas;
+    } catch (e) {
+      // 本地瀏覽器安全限制時先顯示原圖，上傳 GitHub 後會自動透明去背
+      processedCarnivalCanvas = rawCarnivalImg;
+    }
+  };
+
+  // 遊戲音效系統
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playSound(type) {
+    if (isMuted) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'jump') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(380, now);
+      osc.frequency.exponentialRampToValueAtTime(720, now + 0.14);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+      osc.start(now); osc.stop(now + 0.14);
+    } else if (type === 'bread') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.setValueAtTime(1180, now + 0.07);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+      osc.start(now); osc.stop(now + 0.18);
+    } else if (type === 'carnival') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.setValueAtTime(1108, now + 0.08);
+      osc.frequency.setValueAtTime(1318, now + 0.16);
+      osc.frequency.setValueAtTime(1760, now + 0.24);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.42);
+      osc.start(now); osc.stop(now + 0.42);
+    } else if (type === 'hit') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(50, now + 0.28);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+      osc.start(now); osc.stop(now + 0.28);
+    }
+  }
+
+  let isPlaying = false;
+  let score = 0;
+  let highScore = localStorage.getItem('freshNekoHighScore') || 0;
+  highScoreEl.textContent = highScore;
+  let gameSpeed = 5.5;
+  let frameCount = 0;
+  const groundY = 382;
+
+  const player = {
+    x: 90, y: groundY - 72, width: 72, height: 72,
+    dy: 0, gravity: 0.62, jumpPower: -12.8,
+    jumpCount: 0, maxJumps: 2, rotation: 0
+  };
+
+  let obstacles = [];
+  let items = [];
+  let particles = [];
+  let floatingTexts = [];
+
+  let clouds = [
+    { x: 120, y: 75, scale: 1.0, speed: 0.6 },
+    { x: 380, y: 115, scale: 0.75, speed: 0.4 },
+    { x: 640, y: 65, scale: 1.15, speed: 0.7 }
+  ];
+
+  let hills = [
+    { x: 150, radius: 140, color: '#bbf7d0' },
+    { x: 480, radius: 180, color: '#a7f3d0' },
+    { x: 780, radius: 130, color: '#bbf7d0' }
+  ];
+
+  function resetGame() {
+    score = 0; gameSpeed = 5.5; frameCount = 0;
+    obstacles = []; items = []; particles = []; floatingTexts = [];
+    player.y = groundY - player.height;
+    player.dy = 0; player.jumpCount = 0; player.rotation = 0;
+    scoreEl.textContent = '0';
+  }
+
+  function jump() {
+    if (!isPlaying) return;
+    if (player.jumpCount < player.maxJumps) {
+      player.dy = player.jumpPower;
+      player.jumpCount++;
+      playSound('jump');
+      createParticles(player.x + player.width / 2, player.y + player.height, '#ffffff', 10);
+    }
+  }
+
+  function createParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x, y, vx: (Math.random() - 0.5) * 7, vy: (Math.random() - 0.5) * 7,
+        life: 1, color
+      });
+    }
+  }
+
+  function spawnObjects() {
+    if (frameCount % Math.max(50, Math.floor(105 - gameSpeed * 2)) === 0) {
+      const isFloating = Math.random() > 0.72 && score > 80;
+      const size = 38;
+      const y = isFloating ? groundY - 105 : groundY - size;
+      obstacles.push({ x: canvas.width, y: y, width: size, height: size });
+    }
+    if (frameCount % 75 === 35) {
+      const isCarnival = Math.random() < 0.18; // 約 18% 稀有出現率
+      items.push({
+        x: canvas.width,
+        y: groundY - (Math.random() * 125 + 48),
+        radius: isCarnival ? 28 : 16,
+        type: isCarnival ? 'carnival' : 'bread'
+      });
+    }
+  }
+
+  function update() {
+    if (!isPlaying) return;
+    frameCount++;
+    score += 0.05;
+    gameSpeed += 0.001;
+    scoreEl.textContent = Math.floor(score);
+
+    player.dy += player.gravity;
+    player.y += player.dy;
+
+    if (player.y + player.height >= groundY) {
+      player.y = groundY - player.height;
+      player.dy = 0;
+      player.jumpCount = 0;
+      player.rotation = 0;
+    } else {
+      player.rotation += 0.11;
+    }
+
+    spawnObjects();
+
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      let obs = obstacles[i];
+      obs.x -= gameSpeed;
+      const padX = 18;
+      const padY = 14;
+      if (
+        player.x + padX < obs.x + obs.width - 6 &&
+        player.x + player.width - padX > obs.x + 6 &&
+        player.y + padY < obs.y + obs.height - 6 &&
+        player.y + player.height - padY > obs.y + 6
+      ) {
+        gameOver();
+        return;
+      }
+      if (obs.x + obs.width < 0) obstacles.splice(i, 1);
+    }
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      let item = items[i];
+      item.x -= gameSpeed;
+      const dist = Math.hypot(
+        (player.x + player.width / 2) - item.x,
+        (player.y + player.height / 2) - item.y
+      );
+      if (dist < player.width / 2 + item.radius) {
+        if (item.type === 'carnival') {
+          score += 50;
+          playSound('carnival');
+          createParticles(item.x, item.y, '#ff2e93', 14);
+          createParticles(item.x, item.y, '#ffd700', 14);
+          floatingTexts.push({ x: item.x, y: item.y - 10, text: '+50', color: '#ff1e8a', life: 1.2 });
+        } else {
+          score += 15;
+          playSound('bread');
+          createParticles(item.x, item.y, '#f59e0b', 10);
+          floatingTexts.push({ x: item.x, y: item.y - 10, text: '+15', color: '#d97706', life: 0.9 });
+        }
+        items.splice(i, 1);
+        continue;
+      }
+      if (item.x + item.radius < 0) items.splice(i, 1);
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      let p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.life -= 0.04;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      let ft = floatingTexts[i];
+      ft.y -= 1.2;
+      ft.life -= 0.025;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    clouds.forEach(c => {
+      c.x -= c.speed;
+      if (c.x < -100) c.x = canvas.width + 100;
+    });
+    hills.forEach(h => {
+      h.x -= gameSpeed * 0.2;
+      if (h.x + h.radius < 0) h.x = canvas.width + h.radius;
+    });
+  }
+
+  function drawCloud(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.arc(20, -6, 26, 0, Math.PI * 2);
+    ctx.arc(44, 0, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 暖陽
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.6)';
+    ctx.beginPath();
+    ctx.arc(690, 75, 42, 0, Math.PI * 2);
+    ctx.fill();
+
+    clouds.forEach(c => drawCloud(c.x, c.y, c.scale));
+
+    hills.forEach(h => {
+      ctx.fillStyle = h.color;
+      ctx.beginPath();
+      ctx.arc(h.x, groundY, h.radius, Math.PI, 0);
+      ctx.fill();
+    });
+
+    // 翠綠草地
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(0, groundY, canvas.width, 12);
+    ctx.fillStyle = '#86efac';
+    ctx.fillRect(0, groundY + 12, canvas.width, canvas.height - groundY - 12);
+
+    // 主角
+    ctx.save();
+    ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+    ctx.rotate(player.rotation);
+    const bounceOffset = (player.jumpCount === 0 && isPlaying) ? Math.sin(frameCount * 0.35) * 3 : 0;
+    if (isImgLoaded) {
+      ctx.drawImage(
+        playerImg,
+        -player.width / 2,
+        -player.height / 2 + bounceOffset,
+        player.width,
+        player.height
+      );
+    }
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // 障礙物
+    obstacles.forEach(obs => {
+      ctx.font = `${obs.width}px Arial`;
+      ctx.fillText(ENEMY_ICON, obs.x + obs.width / 2, obs.y + obs.height / 2 + 2);
+    });
+
+    // 加分道具（麵包與你的嘉年華圖片）
+    items.forEach(item => {
+      if (item.type === 'carnival' && processedCarnivalCanvas) {
+        const floatY = item.y + Math.sin(frameCount * 0.12) * 4;
+        ctx.save();
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = '#ff2e93';
+        ctx.drawImage(processedCarnivalCanvas, item.x - 32, floatY - 32, 64, 64);
+        ctx.restore();
+      } else {
+        ctx.font = `${item.radius * 2}px Arial`;
+        ctx.fillText(BREAD_ICON, item.x, item.y);
+      }
+    });
+
+    // 粒子特效
+    particles.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // 得分漂浮數字
+    floatingTexts.forEach(ft => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.font = '900 20px "Microsoft JhengHei", sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    });
+  }
+
+  function gameLoop() {
+    update();
+    draw();
+    if (isPlaying) requestAnimationFrame(gameLoop);
+  }
+
+  function startGame() {
+    resetGame();
+    isPlaying = true;
+    startScreen.classList.add('hidden');
+    gameOverScreen.classList.add('hidden');
+    bgm.currentTime = 0;
+    bgm.play().catch(() => {});
+    gameLoop();
+  }
+
+  function gameOver() {
+    isPlaying = false;
+    bgm.pause();
+    playSound('hit');
+    createParticles(player.x + player.width / 2, player.y + player.height / 2, '#fb7185', 25);
+    draw();
+
+    const finalScore = Math.floor(score);
+    finalScoreEl.textContent = finalScore;
+    if (finalScore > highScore) {
+      highScore = finalScore;
+      localStorage.setItem('freshNekoHighScore', highScore);
+      highScoreEl.textContent = highScore;
+    }
+    gameOverScreen.classList.remove('hidden');
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp') {
+      e.preventDefault();
+      if (!isPlaying && (!startScreen.classList.contains('hidden') || !gameOverScreen.classList.contains('hidden'))) {
+        startGame();
+      } else {
+        jump();
+      }
+    }
+  });
+
+  canvas.addEventListener('mousedown', (e) => { e.preventDefault(); jump(); });
+  canvas.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); }, { passive: false });
+  startBtn.addEventListener('click', startGame);
+  restartBtn.addEventListener('click', startGame);
+
+  draw();
+</script>
+</body>
+</html>
