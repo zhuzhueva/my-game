@@ -4,19 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>小羊大王冒險記</title>
-<style>
+  <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     html, body {
       background-color: #e0f2fe; color: #334155;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      width: 100vw; height: 100dvh; /* 修正手機網址列造成的高度裁切 */
+      width: 100vw; height: 100dvh;
       padding: 8px; overflow: hidden;
       touch-action: none;
     }
     #game-container {
       position: relative;
-      /* 同時依據螢幕寬度與高度自動等比例縮放，橫屏直屏都不會超出畫面 */
       width: min(100%, calc((100dvh - 16px) * 16 / 9));
       max-width: 800px;
       aspect-ratio: 16 / 9;
@@ -82,7 +81,6 @@
     .hidden { display: none !important; }
     .hint { margin-top: 8px; font-size: clamp(11px, 1.8vw, 12px); color: #64748b; font-weight: 500; }
 
-    /* 排行榜與輸入框樣式（針對手機小螢幕緊湊優化） */
     .submit-box {
       display: flex; gap: 6px; margin-bottom: 6px; align-items: center; justify-content: center;
     }
@@ -109,10 +107,6 @@
       display: flex; justify-content: space-between; padding: 2px 6px;
       border-radius: 6px; font-weight: 600; color: #334155;
     }
-    .rank-list li:nth-child(1) { background: #fef08a; color: #854d0e; font-weight: 800; }
-    .rank-list li:nth-child(2) { background: #f1f5f9; color: #334155; }
-    .rank-list li:nth-child(3) { background: #ffedd5; color: #9a3412; }
-  </style>
     .rank-list li:nth-child(1) { background: #fef08a; color: #854d0e; font-weight: 800; }
     .rank-list li:nth-child(2) { background: #f1f5f9; color: #334155; }
     .rank-list li:nth-child(3) { background: #ffedd5; color: #9a3412; }
@@ -270,7 +264,6 @@
         })
       });
       submitScoreBtn.textContent = '已登錄！';
-      // 稍等 1.2 秒讓試算表寫入完成後重新抓最新榜單
       setTimeout(() => {
         fetchLeaderboard(gameoverRankList, 5);
       }, 1200);
