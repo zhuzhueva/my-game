@@ -11,7 +11,7 @@
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       height: 100vh; overflow: hidden;
-      touch-action: none; /* 徹底禁止手機連點放大與頁面滑動 */
+      touch-action: none;
     }
     #game-container {
       position: relative; width: 100%; max-width: 800px; aspect-ratio: 16 / 9;
@@ -24,48 +24,87 @@
     #ui-layer {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
       pointer-events: none; display: flex; flex-direction: column;
-      justify-content: space-between; padding: 18px 22px;
+      justify-content: space-between; padding: 14px 18px;
     }
     .top-bar {
       display: flex; justify-content: space-between; align-items: center;
     }
     .score-board {
-      display: flex; gap: 20px; font-size: 19px; font-weight: 800;
-      color: #0369a1; background: rgba(255, 255, 255, 0.78);
-      padding: 8px 18px; border-radius: 25px;
+      display: flex; gap: 16px; font-size: clamp(14px, 2.5vw, 18px); font-weight: 800;
+      color: #0369a1; background: rgba(255, 255, 255, 0.82);
+      padding: 6px 16px; border-radius: 25px;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
     }
-    #mute-btn {
-      pointer-events: auto;
-      background: rgba(255, 255, 255, 0.85);
+    .top-actions {
+      display: flex; gap: 8px; pointer-events: auto;
+    }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.88);
       border: 2px solid #bae6fd; border-radius: 50%;
-      width: 42px; height: 42px; font-size: 20px;
+      width: 38px; height: 38px; font-size: 18px;
       cursor: pointer; display: flex; align-items: center; justify-content: center;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
       transition: transform 0.1s;
     }
-    #mute-btn:hover { transform: scale(1.08); background: #ffffff; }
-    #start-screen, #game-over-screen {
+    .icon-btn:hover { transform: scale(1.08); background: #ffffff; }
+    #start-screen, #game-over-screen, #leaderboard-modal {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(255, 255, 255, 0.68); display: flex; flex-direction: column;
+      background: rgba(255, 255, 255, 0.78); display: flex; flex-direction: column;
       align-items: center; justify-content: center; text-align: center;
-      pointer-events: auto; backdrop-filter: blur(6px);
+      pointer-events: auto; backdrop-filter: blur(6px); padding: 12px;
+      z-index: 10;
     }
     h1 {
-      font-size: clamp(26px, 5vw, 42px); color: #f43f5e;
+      font-size: clamp(24px, 4.5vw, 40px); color: #f43f5e;
       text-shadow: 2px 2px 0px #ffffff, 0 4px 12px rgba(244, 63, 94, 0.25);
-      margin-bottom: 10px;
+      margin-bottom: 6px;
     }
-    p { font-size: clamp(15px, 2.5vw, 18px); color: #475569; font-weight: 600; margin-bottom: 24px; }
+    p { font-size: clamp(14px, 2.2vw, 17px); color: #475569; font-weight: 600; margin-bottom: 14px; }
     .btn {
-      padding: 12px 36px; font-size: 20px; font-weight: bold; color: #ffffff;
+      padding: 10px 28px; font-size: clamp(16px, 2.5vw, 19px); font-weight: bold; color: #ffffff;
       background: linear-gradient(135deg, #fb7185 0%, #f43f5e 100%);
       border: 3px solid #ffffff; border-radius: 30px; cursor: pointer;
       box-shadow: 0 6px 18px rgba(244, 63, 94, 0.35); transition: transform 0.1s;
     }
     .btn:hover { transform: scale(1.05); }
+    .btn-secondary {
+      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.3);
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
     .hidden { display: none !important; }
-    .hint { margin-top: 15px; font-size: 13px; color: #64748b; font-weight: 500; }
+    .hint { margin-top: 12px; font-size: 12px; color: #64748b; font-weight: 500; }
+
+    /* 排行榜與輸入框樣式 */
+    .submit-box {
+      display: flex; gap: 8px; margin-bottom: 10px; align-items: center; justify-content: center;
+    }
+    #player-name {
+      padding: 8px 14px; font-size: 15px; border-radius: 20px;
+      border: 2px solid #fda4af; outline: none; width: 150px;
+      text-align: center; font-weight: bold; color: #334155;
+      user-select: text; -webkit-user-select: text;
+    }
+    #player-name:focus { border-color: #f43f5e; }
+    .board-card {
+      background: rgba(255, 255, 255, 0.92); border: 2px solid #bae6fd;
+      border-radius: 14px; padding: 8px 14px; width: 90%; max-width: 340px;
+      margin-bottom: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    }
+    .board-title {
+      font-size: 15px; font-weight: 800; color: #0369a1; margin-bottom: 6px;
+      border-bottom: 1px dashed #bae6fd; padding-bottom: 4px;
+    }
+    .rank-list {
+      list-style: none; max-height: 125px; overflow-y: auto; text-align: left; font-size: 14px;
+    }
+    .rank-list li {
+      display: flex; justify-content: space-between; padding: 3px 6px;
+      border-radius: 6px; font-weight: 600; color: #334155;
+    }
+    .rank-list li:nth-child(1) { background: #fef08a; color: #854d0e; font-weight: 800; }
+    .rank-list li:nth-child(2) { background: #f1f5f9; color: #334155; }
+    .rank-list li:nth-child(3) { background: #ffedd5; color: #9a3412; }
   </style>
 </head>
 <body>
@@ -77,36 +116,71 @@
     <div class="top-bar">
       <div class="score-board">
         <div>分數: <span id="score">0</span></div>
-        <div>最高紀錄: <span id="high-score">0</span></div>
+        <div>個人最高: <span id="high-score">0</span></div>
       </div>
-      <button id="mute-btn" title="開關背景音樂">🔊</button>
+      <div class="top-actions">
+        <button class="icon-btn" id="open-board-btn" title="查看全服排行榜">🏆</button>
+        <button class="icon-btn" id="mute-btn" title="開關背景音樂">🔊</button>
+      </div>
     </div>
   </div>
 
+  <!-- 開始畫面 -->
   <div id="start-screen">
     <h1>小羊大王冒險記</h1>
-    <p>收集麵包與嘉年華！</p>
-    <button class="btn" id="start-btn">開始遊戲</button>
+    <p>收集麵包與嘉年華，挑戰全服最高分！</p>
+    <div style="display:flex; gap:12px;">
+      <button class="btn" id="start-btn">開始遊戲</button>
+      <button class="btn btn-secondary" id="start-board-btn">🏆 排行榜</button>
+    </div>
     <div class="hint">電腦：空白鍵 / 點擊滑鼠 ｜ 手機：點擊螢幕（支援二段跳）</div>
   </div>
 
+  <!-- 獨立排行榜彈窗 -->
+  <div id="leaderboard-modal" class="hidden">
+    <h1 style="font-size: clamp(22px, 4vw, 32px);">🏆 全服玩家排行榜</h1>
+    <div class="board-card" style="max-width: 380px;">
+      <div class="board-title">前 10 名英雄榜</div>
+      <ul class="rank-list" id="modal-rank-list" style="max-height: 180px;">
+        <li style="justify-content:center; color:#64748b;">載入中...</li>
+      </ul>
+    </div>
+    <button class="btn" id="close-board-btn">返回</button>
+  </div>
+
+  <!-- 遊戲結束畫面（含送出分數與即時前5名） -->
   <div id="game-over-screen" class="hidden">
-    <h1 style="color: #e11d48;">遊戲結束</h1>
-    <p>本次得分：<span id="final-score" style="color:#f43f5e; font-size: 24px; font-weight:800;">0</span></p>
+    <h1 style="color: #e11d48; margin-bottom: 2px;">遊戲結束</h1>
+    <p style="margin-bottom: 8px;">本次得分：<span id="final-score" style="color:#f43f5e; font-size: 22px; font-weight:800;">0</span></p>
+    
+    <div class="submit-box" id="submit-area">
+      <input type="text" id="player-name" maxlength="10" placeholder="輸入你的暱稱">
+      <button class="btn" id="submit-score-btn" style="padding: 8px 18px; font-size: 15px;">登錄排行</button>
+    </div>
+
+    <div class="board-card">
+      <div class="board-title">🏆 全服即時前 5 名</div>
+      <ul class="rank-list" id="gameover-rank-list">
+        <li style="justify-content:center; color:#64748b;">讀取榜單中...</li>
+      </ul>
+    </div>
+
     <button class="btn" id="restart-btn">再玩一次</button>
   </div>
 </div>
 
 <script>
-  // ====== 檔案與道具設定區（全部放在同一個資料夾） ======
-  const PLAYER_IMAGE_SRC = 'DL.yang.png';                          // 主角圖片
-  const CARNIVAL_IMAGE_SRC = 'Screenshot_20261203_005829_Google.png'; // 稀有大加分圖片
-  const BGM_SRC = 'bgm.mp3';                                       // 背景音樂
-  const ENEMY_ICON = '🌵';                                         // 障礙物
-  const BREAD_ICON = '🥖';                                         // 一般加分道具（+15）
-  // ====================================================
+  // ====== 1. Google 試算表 Apps Script 網址設定 ======
+  const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbzgJsblVA53xkQJTGKNyCG1M1JwqfEZXMfTomr09I46I6La0CHLyIEmpS3xgStkXlvj/exec';
 
-  const gameContainer = document.getElementById('game-container');
+  // ====== 2. 檔案與道具設定區 ======
+  const PLAYER_IMAGE_SRC = 'DL.yang.png';
+  const CARNIVAL_IMAGE_SRC = 'Screenshot_20261203_005829_Google.png';
+  const BGM_SRC = 'bgm.mp3';
+  const ENEMY_ICON = '🌵';
+  const BREAD_ICON = '🥖';
+  // =================================
+
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
   const scoreEl = document.getElementById('score');
@@ -114,9 +188,102 @@
   const finalScoreEl = document.getElementById('final-score');
   const startScreen = document.getElementById('start-screen');
   const gameOverScreen = document.getElementById('game-over-screen');
+  const leaderboardModal = document.getElementById('leaderboard-modal');
   const startBtn = document.getElementById('start-btn');
   const restartBtn = document.getElementById('restart-btn');
   const muteBtn = document.getElementById('mute-btn');
+  const openBoardBtn = document.getElementById('open-board-btn');
+  const startBoardBtn = document.getElementById('start-board-btn');
+  const closeBoardBtn = document.getElementById('close-board-btn');
+  const playerNameInput = document.getElementById('player-name');
+  const submitScoreBtn = document.getElementById('submit-score-btn');
+  const gameoverRankList = document.getElementById('gameover-rank-list');
+  const modalRankList = document.getElementById('modal-rank-list');
+
+  playerNameInput.value = localStorage.getItem('sheepKingPlayerName') || '';
+
+  // ====== Google 試算表排行榜讀寫函式 ======
+  function isSheetConfigured() {
+    return SHEET_API_URL && SHEET_API_URL.startsWith('https://script.google.com/');
+  }
+
+  async function fetchLeaderboard(targetListEl, limit = 5) {
+    if (!isSheetConfigured()) {
+      targetListEl.innerHTML = '<li style="justify-content:center; color:#e11d48;">尚未設定 Google 試算表網址</li>';
+      return;
+    }
+    targetListEl.innerHTML = '<li style="justify-content:center; color:#64748b;">讀取試算表中...</li>';
+    try {
+      const res = await fetch(SHEET_API_URL);
+      const data = await res.json();
+      if (!data || data.length === 0) {
+        targetListEl.innerHTML = '<li style="justify-content:center; color:#64748b;">目前還沒有紀錄，快搶頭香！</li>';
+        return;
+      }
+      const list = data.slice(0, limit);
+      const medals = ['🥇', '🥈', '🥉'];
+      targetListEl.innerHTML = list.map((item, idx) => {
+        const badge = medals[idx] || `#${idx + 1}`;
+        const safeName = String(item.name || '無名小羊').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<li><span>${badge} ${safeName}</span><span>${item.score} 分</span></li>`;
+      }).join('');
+    } catch (err) {
+      targetListEl.innerHTML = '<li style="justify-content:center; color:#e11d48;">讀取失敗，請確認試算表權限</li>';
+    }
+  }
+
+  async function submitScore() {
+    if (!isSheetConfigured()) {
+      alert('請先在程式碼中填入你的 Apps Script 網址！');
+      return;
+    }
+    const rawName = playerNameInput.value.trim();
+    if (!rawName) {
+      alert('請先輸入你的暱稱喔！');
+      playerNameInput.focus();
+      return;
+    }
+    localStorage.setItem('sheepKingPlayerName', rawName);
+    submitScoreBtn.disabled = true;
+    submitScoreBtn.textContent = '傳送中...';
+
+    const finalScore = Math.floor(score);
+    try {
+      await fetch(SHEET_API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          name: rawName,
+          score: finalScore
+        })
+      });
+      submitScoreBtn.textContent = '已登錄！';
+      // 稍等 1.2 秒讓試算表寫入完成後重新抓最新榜單
+      setTimeout(() => {
+        fetchLeaderboard(gameoverRankList, 5);
+      }, 1200);
+    } catch (err) {
+      alert('送出失敗，請稍後再試');
+      submitScoreBtn.disabled = false;
+      submitScoreBtn.textContent = '登錄排行';
+    }
+  }
+
+  submitScoreBtn.addEventListener('click', submitScore);
+
+  function openLeaderboard(e) {
+    if (e) e.stopPropagation();
+    if (isPlaying) return;
+    leaderboardModal.classList.remove('hidden');
+    fetchLeaderboard(modalRankList, 10);
+  }
+  openBoardBtn.addEventListener('pointerdown', openLeaderboard);
+  startBoardBtn.addEventListener('pointerdown', openLeaderboard);
+  closeBoardBtn.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    leaderboardModal.classList.add('hidden');
+  });
 
   // 背景音樂設定
   const bgm = new Audio(BGM_SRC);
@@ -135,10 +302,7 @@
   const playerImg = new Image();
   let isImgLoaded = false;
   playerImg.src = PLAYER_IMAGE_SRC;
-  playerImg.onload = () => {
-    isImgLoaded = true;
-    draw();
-  };
+  playerImg.onload = () => { isImgLoaded = true; draw(); };
 
   // 載入嘉年華圖片並自動去除純白背景
   let processedCarnivalCanvas = null;
@@ -262,6 +426,8 @@
     player.y = groundY - player.height;
     player.dy = 0; player.jumpCount = 0; player.rotation = 0;
     scoreEl.textContent = '0';
+    submitScoreBtn.disabled = false;
+    submitScoreBtn.textContent = '登錄排行';
   }
 
   function jump() {
@@ -404,7 +570,6 @@
   function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // 暖陽
     ctx.fillStyle = 'rgba(253, 224, 71, 0.6)';
     ctx.beginPath();
     ctx.arc(690, 75, 42, 0, Math.PI * 2);
@@ -419,13 +584,11 @@
       ctx.fill();
     });
 
-    // 翠綠草地
     ctx.fillStyle = '#4ade80';
     ctx.fillRect(0, groundY, canvas.width, 12);
     ctx.fillStyle = '#86efac';
     ctx.fillRect(0, groundY + 12, canvas.width, canvas.height - groundY - 12);
 
-    // 主角
     ctx.save();
     ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
     ctx.rotate(player.rotation);
@@ -444,13 +607,11 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // 障礙物
     obstacles.forEach(obs => {
       ctx.font = `${obs.width}px Arial`;
       ctx.fillText(ENEMY_ICON, obs.x + obs.width / 2, obs.y + obs.height / 2 + 2);
     });
 
-    // 加分道具（麵包與你的嘉年華圖片）
     items.forEach(item => {
       if (item.type === 'carnival' && processedCarnivalCanvas) {
         const floatY = item.y + Math.sin(frameCount * 0.12) * 4;
@@ -465,7 +626,6 @@
       }
     });
 
-    // 粒子特效
     particles.forEach(p => {
       ctx.fillStyle = p.color;
       ctx.globalAlpha = Math.max(0, p.life);
@@ -475,7 +635,6 @@
     });
     ctx.globalAlpha = 1;
 
-    // 得分漂浮數字
     floatingTexts.forEach(ft => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, ft.life);
@@ -500,6 +659,7 @@
     isPlaying = true;
     startScreen.classList.add('hidden');
     gameOverScreen.classList.add('hidden');
+    leaderboardModal.classList.add('hidden');
     bgm.currentTime = 0;
     bgm.play().catch(() => {});
     gameLoop();
@@ -520,9 +680,11 @@
       highScoreEl.textContent = highScore;
     }
     gameOverScreen.classList.remove('hidden');
+    fetchLeaderboard(gameoverRankList, 5);
   }
 
   window.addEventListener('keydown', (e) => {
+    if (document.activeElement === playerNameInput) return;
     if (e.code === 'Space' || e.code === 'ArrowUp') {
       e.preventDefault();
       if (!isPlaying && (!startScreen.classList.contains('hidden') || !gameOverScreen.classList.contains('hidden'))) {
@@ -533,9 +695,8 @@
     }
   });
 
-  // 統一使用 pointerdown 監聽整個畫面，手機與電腦皆零延遲、支援快速連點二段跳
   document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button')) return; // 點到按鈕時交給按鈕自己處理
+    if (e.target.closest('button') || e.target.closest('input')) return;
     if (isPlaying) {
       e.preventDefault();
       jump();
