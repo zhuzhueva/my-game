@@ -5,20 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>小羊大王冒險記</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body {
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
       background-color: #e0f2fe; color: #334155;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      height: 100vh; overflow: hidden; touch-action: manipulation;
+      height: 100vh; overflow: hidden;
+      touch-action: none; /* 徹底禁止手機連點放大與頁面滑動 */
     }
     #game-container {
       position: relative; width: 100%; max-width: 800px; aspect-ratio: 16 / 9;
       box-shadow: 0 12px 35px rgba(56, 189, 248, 0.25); border: 4px solid #ffffff;
       border-radius: 18px; overflow: hidden;
       background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 55%, #fef9c3 100%);
+      touch-action: none;
     }
-    canvas { display: block; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     #ui-layer {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
       pointer-events: none; display: flex; flex-direction: column;
@@ -104,6 +106,7 @@
   const BREAD_ICON = '🥖';                                         // 一般加分道具（+15）
   // ====================================================
 
+  const gameContainer = document.getElementById('game-container');
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
   const scoreEl = document.getElementById('score');
@@ -121,7 +124,7 @@
   bgm.volume = 0.55;
   let isMuted = false;
 
-  muteBtn.addEventListener('click', (e) => {
+  muteBtn.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     isMuted = !isMuted;
     bgm.muted = isMuted;
@@ -137,7 +140,7 @@
     draw();
   };
 
-  // 載入嘉年華圖片並自動去除純白背景（只從外圍邊緣去背，保留徽章內部的白字）
+  // 載入嘉年華圖片並自動去除純白背景
   let processedCarnivalCanvas = null;
   const rawCarnivalImg = new Image();
   rawCarnivalImg.src = CARNIVAL_IMAGE_SRC;
@@ -154,16 +157,15 @@
       const imgData = tCtx.getImageData(0, 0, w, h);
       const data = imgData.data;
       const visited = new Uint8Array(w * h);
-      const stack = [0, w - 1, (h - 1) * w, h * w - 1]; // 從四個角落往內消除白底
+      const stack = [0, w - 1, (h - 1) * w, h * w - 1];
 
       while (stack.length > 0) {
         const idx = stack.pop();
         if (visited[idx]) continue;
         visited[idx] = 1;
         const p = idx * 4;
-        // 判斷是否為接近純白的背景色
         if (data[p] > 235 && data[p + 1] > 235 && data[p + 2] > 235) {
-          data[p + 3] = 0; // 設為透明
+          data[p + 3] = 0;
           const x = idx % w;
           const y = Math.floor(idx / w);
           if (x > 0) stack.push(idx - 1);
@@ -175,7 +177,6 @@
       tCtx.putImageData(imgData, 0, 0);
       processedCarnivalCanvas = tempCanvas;
     } catch (e) {
-      // 本地瀏覽器安全限制時先顯示原圖，上傳 GitHub 後會自動透明去背
       processedCarnivalCanvas = rawCarnivalImg;
     }
   };
@@ -290,7 +291,7 @@
       obstacles.push({ x: canvas.width, y: y, width: size, height: size });
     }
     if (frameCount % 75 === 35) {
-      const isCarnival = Math.random() < 0.18; // 約 18% 稀有出現率
+      const isCarnival = Math.random() < 0.18;
       items.push({
         x: canvas.width,
         y: groundY - (Math.random() * 125 + 48),
@@ -493,7 +494,8 @@
     if (isPlaying) requestAnimationFrame(gameLoop);
   }
 
-  function startGame() {
+  function startGame(e) {
+    if (e) e.stopPropagation();
     resetGame();
     isPlaying = true;
     startScreen.classList.add('hidden');
@@ -531,10 +533,17 @@
     }
   });
 
-  canvas.addEventListener('mousedown', (e) => { e.preventDefault(); jump(); });
-  canvas.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); }, { passive: false });
-  startBtn.addEventListener('click', startGame);
-  restartBtn.addEventListener('click', startGame);
+  // 統一使用 pointerdown 監聽整個畫面，手機與電腦皆零延遲、支援快速連點二段跳
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return; // 點到按鈕時交給按鈕自己處理
+    if (isPlaying) {
+      e.preventDefault();
+      jump();
+    }
+  }, { passive: false });
+
+  startBtn.addEventListener('pointerdown', startGame);
+  restartBtn.addEventListener('pointerdown', startGame);
 
   draw();
 </script>
